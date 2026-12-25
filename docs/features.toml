@@ -431,7 +431,7 @@ owner = "crates/engine/src/core/engine/turn_loop/continuation.rs"
 [[feature]]
 id = "slash-command-discovery"
 name = "Slash command discovery"
-summary = "Slash completion, /help and coding-assistant docs-manifest expose registered commands, aliases and supported command forms."
+summary = "Slash completion, /help and docs-manifest expose registered commands, aliases and supported forms."
 status = "stable"
 surfaces = { tui = "stable" }
 docs = "docs/GUIDE.md#6-slash-commands"
@@ -607,7 +607,7 @@ owner = "crates/tui/src/tui/image_preview.rs"
 [[feature]]
 id = "clipboard-image-prune"
 name = "Pasted image cleanup"
-summary = "coding-assistant sessions prune-images reports pasted clipboard images no saved session still names; --apply deletes them."
+summary = "sessions prune-images reports pasted clipboard images no saved session still names; --apply deletes them."
 status = "experimental"
 surfaces = { tui = "preview" }
 since = "0.10.3"
@@ -617,7 +617,7 @@ owner = "crates/engine/src/session_image_prune.rs"
 [[feature]]
 id = "sessions-migrate"
 name = "Workspace session migration"
-summary = "coding-assistant sessions migrate updates saved sessions, checkpoints, and Runtime thread bindings after a workspace rename."
+summary = "sessions migrate updates saved sessions, checkpoints, and Runtime thread bindings after a workspace rename."
 status = "stable"
 surfaces = { tui = "stable" }
 since = "0.10.3"
@@ -665,7 +665,7 @@ owner = "crates/plugins/src/marketplace"
 [[feature]]
 id = "script-tools"
 name = "Script tools"
-summary = "Scripts in ~/.coding-assistant/tools become approval-gated tools; [tools.overrides] disables built-ins, never replaces them."
+summary = "Scripts in ~/.coding-assistant/tools become approval-gated tools; [tools.overrides] only disables built-ins."
 status = "stable"
 surfaces = { tui = "stable" }
 docs = "docs/CONFIGURATION.md#script-tools-and-overrides"
@@ -748,7 +748,7 @@ owner = "crates/app-server/src/runtime_api/secrets.rs"
 [[feature]]
 id = "headless-exec"
 name = "Headless exec"
-summary = "coding-assistant exec reports usage in JSON. ATIF exports default to v1.7 and support v2.0 NDJSON trajectories or live events."
+summary = "exec reports usage in JSON. ATIF exports default to v1.7 and support v2.0 NDJSON trajectories or live events."
 status = "stable"
 surfaces = { tui = "stable" }
 docs = "docs/RUNTIME_API.md"
@@ -851,7 +851,7 @@ owner = "crates/engine/src/voice.rs"
 [[feature]]
 id = "voice-setup-read-aloud"
 name = "Voice setup and read aloud"
-summary = "Set up speech and transcription with coding-assistant voice setup, and right-click completed assistant replies to read aloud."
+summary = "Set up speech and transcription with voice setup, and right-click completed assistant replies to read aloud."
 status = "stable"
 surfaces = { tui = "stable", api = "stable" }
 owner = "crates/engine/src/voice.rs"
@@ -1082,11 +1082,8 @@ owner = "crates/runtime/src/oauth.rs"
 id = "merch-interest"
 name = "Merch interest list"
 summary = "The community website collects private merch opt-ins, material preferences and optional item-price feedback."
-status = "experimental"
+status = "planned"
 surfaces = { tui = "none", web = "none", api = "none" }
-since = "unreleased"
-docs = "web/lib/merch/README.md"
-owner = "web/components/merch-interest.tsx"
 
 [[feature]]
 id = "local-whale-voice"
@@ -1268,7 +1265,7 @@ owner = "crates/engine/src/llm_gateway/mod.rs"
 [[feature]]
 id = "hermes-self-evolution"
 name = "Hermes self-evolution"
-summary = "The Hermes agent server relay observes relayed sessions, distils them into character-budgeted memory notes and guarded skills, and injects what fits into later sessions."
+summary = "Hermes agent server relays model traffic, observes sessions, distils memory notes and guarded skills, and injects them."
 status = "experimental"
 surfaces = { tui = "preview", api = "preview" }
 since = "unreleased"
@@ -1278,7 +1275,7 @@ owner = "crates/hermes-agent-server/src/lib.rs"
 [[feature]]
 id = "session-prompt-history"
 name = "Session prompt history"
-summary = "Up-arrow and history search recall the current session only from prompt_history/<session>.jsonl (100 entries per session); /history lists and clears them."
+summary = "Up-arrow recalls the current session only from prompt_history/ (100 entries per session); /history lists or clears them."
 status = "experimental"
 surfaces = { tui = "preview" }
 since = "unreleased"
